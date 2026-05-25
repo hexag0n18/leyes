@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Mental Interactivo - Competencia NLPT</title>
+    <!-- Tailwind CSS para diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons para simbología visual -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Estilos personalizados para el mapa mental */
+        .node-branch {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .node-branch::before {
+            content: '';
+            position: absolute;
+            left: -16px;
+            top: 24px;
+            border-left: 2px dashed #cbd5e1;
+            height: calc(100% - 16px);
+        }
+        .node-leaf::before {
+            content: '';
+            position: absolute;
+            left: -16px;
+            top: 24px;
+            width: 16px;
+            border-top: 2px dashed #cbd5e1;
+        }
+        .node-branch:last-child::before {
+            height: 0px;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans">
+
+    <!-- Encabezado de la aplicación -->
+    <header class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4 shrink-0">
+        <div>
+            <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent flex items-center gap-2">
+                <i data-lucide="git-fork" class="rotate-90 text-blue-400"></i>
+                Mapa Mental: Competencia en la NLPT (Ley 29497)
+            </h1>
+            <p class="text-xs text-slate-400 mt-1">Guía interactiva de preparación avanzada para examen de alta dificultad</p>
+        </div>
+        <!-- Controles rápidos -->
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+                <input type="text" id="searchInput" placeholder="Buscar regla o concepto..." 
+                       class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 pl-9 text-sm focus:outline-none focus:border-blue-500 w-52 sm:w-64 transition-all text-slate-200">
+                <i data-lucide="search" class="absolute left-3 top-2.5 w-4 h-4 text-slate-500"></i>
+            </div>
+            <button onclick="expandAll()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1">
+                <i data-lucide="folder-open" class="w-4 h-4"></i> Expandir Todo
+            </button>
+            <button onclick="collapseAll()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1">
+                <i data-lucide="folder-closed" class="w-4 h-4"></i> Colapsar Todo
+            </button>
+        </div>
+    </header>
+
+    <!-- Área principal del Mapa Mental -->
+    <main class="flex-1 flex overflow-hidden">
+        <!-- Panel lateral de glosario y ayuda rápida -->
+        <aside class="w-80 bg-slate-800/50 border-r border-slate-700 p-6 overflow-y-auto hidden lg:flex flex-col gap-6 shrink-0 custom-scrollbar">
+            <div>
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                    <i data-lucide="key" class="w-4 h-4 text-amber-400"></i>
+                    Leyenda de Vías y Órganos
+                </h2>
+                <div class="space-y-3 text-xs">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3.5 h-3.5 rounded bg-blue-500/20 border border-blue-500 inline-block"></span>
+                        <div>
+                            <p class="font-semibold text-slate-200">Juzgado de Paz Letrado Laboral</p>
+                            <p class="text-slate-400">Cuantías &le; 50 URP y No Contencioso</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3.5 h-3.5 rounded bg-emerald-500/20 border border-emerald-500 inline-block"></span>
+                        <div>
+                            <p class="font-semibold text-slate-200">Juzgado Especializado de Trabajo</p>
+                            <p class="text-slate-400">Ordinario (&gt;50 URP), Abreviado, Contencioso, Ejecutivo</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3.5 h-3.5 rounded bg-purple-500/20 border border-purple-500 inline-block"></span>
+                        <div>
+                            <p class="font-semibold text-slate-200">Salas Laborales Superiores</p>
+                            <p class="text-slate-400">Acción Popular, Impugnaciones y Conflictos de Competencia</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3.5 h-3.5 rounded bg-amber-500/20 border border-amber-500 inline-block"></span>
+                        <div>
+                            <p class="font-semibold text-slate-200">Corte Suprema (Sala Constitucional y Social)</p>
+                            <p class="text-slate-400">Recurso extraordinario de Casación</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="border-slate-700">
+
+            <div>
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400"></i>
+                    Alertas para Examen "Nivel Difícil"
+                </h2>
+                <ul class="space-y-3 text-xs text-slate-300 list-disc pl-4">
+                    <li><strong>Sin Cuantía en Daños:</strong> La pretensión por daños es del Juez Especializado de forma absoluta, incluso si es menor de 50 URP.</li>
+                    <li><strong>SPP Sin Límite:</strong> Liquidación de cobranza de aportes previsionales va a Paz Letrado sin importar la cuantía del título.</li>
+                    <li><strong>El Filtro del RIT:</strong> La impugnación de reglamentos internos tiene plazo de caducidad estricto de 5 días hábiles.</li>
+                    <li><strong>La Reposición Única:</strong> Solo va por vía de Proceso Abreviado si se pide como pretensión principal única.</li>
+                </ul>
+            </div>
+
+            <hr class="border-slate-700">
+
+            <div class="mt-auto">
+                <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-800 text-center">
+                    <p class="text-xs text-slate-400">Haz clic en los nodos interactivos <span class="text-blue-400 font-bold">[+]</span> para explorar los detalles sustanciales y jurisprudencia.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Contenedor del Mapa Mental Dinámico -->
+        <section class="flex-1 p-6 overflow-auto custom-scrollbar bg-slate-950 flex flex-col gap-6">
+            
+            <!-- Nodo Central -->
+            <div class="w-fit mx-auto bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 rounded-2xl shadow-xl text-center border border-indigo-400/30">
+                <span class="text-xs font-semibold tracking-widest text-indigo-200 uppercase">Marco General</span>
+                <h2 class="text-lg font-bold text-white mt-1">SISTEMA COMPETENCIAL NLPT</h2>
+            </div>
+
+            <!-- Estructura del Árbol de Competencias -->
+            <div class="max-w-4xl mx-auto w-full space-y-4">
+
+                <!-- RAMA 1: JUZGADOS DE PAZ LETRADOS -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 node-block" id="rama-paz-letrados">
+                    <div class="flex items-center justify-between cursor-pointer" onclick="toggleNode('paz-letrados')">
+                        <div class="flex items-center gap-3">
+                            <span class="p-2 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                                <i data-lucide="building" class="w-5 h-5"></i>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-blue-400 text-base">Juzgados de Paz Letrados Laborales</h3>
+                                <p class="text-xs text-slate-400">Cuantías menores e incertidumbres sin litigio directo</p>
+                            </div>
+                        </div>
+                        <button class="text-slate-400 hover:text-white p-1" id="btn-paz-letrados">
+                            <i data-lucide="plus-circle" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+
+                    <!-- Hijos de Paz Letrados -->
+                    <div class="hidden mt-4 pl-6 space-y-3 border-l border-blue-500/30" id="children-paz-letrados">
+                        <!-- Hijo 1 -->
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded border border-blue-500/30 uppercase font-semibold">Pretensión Ordinaria de Dar</span>
+                                    <h4 class="font-bold text-slate-200 mt-1">Obligaciones de Dar hasta 50 URP</h4>
+                                    <p class="text-xs text-slate-400 mt-1">Conocidos a través de la vía del proceso abreviado laboral.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Hijo 2 -->
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded border border-red-500/30 uppercase font-semibold">Excepción Al Límite de Cuantía</span>
+                                    <h4 class="font-bold text-slate-200 mt-1">Cobranza de aportes previsionales del SPP</h4>
+                                    <p class="text-xs text-slate-400 mt-1">Competencia absoluta del Juez de Paz Letrado, con <strong>prescindencia de la cuantía</strong> del título ejecutivo.</p>
+                                </div>
+                                <button onclick="showDetails('spp')" class="text-blue-400 hover:underline text-xs shrink-0 flex items-center gap-0.5">
+                                    <i data-lucide="info" class="w-3.5 h-3.5"></i> Jurisprudencia
+                                </button>
+                            </div>
+                        </div>
+                        <!-- Hijo 3 -->
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded uppercase font-semibold">Procesos Especiales</span>
+                                    <h4 class="font-bold text-slate-200 mt-1">Asuntos No Contenciosos</h4>
+                                    <p class="text-xs text-slate-400 mt-1">Incertidumbres jurídicas sin contradicción sin importar la cuantía.</p>
+                                    <div class="flex gap-2 mt-2">
+                                        <span class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">Consignación</span>
+                                        <span class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">Autorización de ingreso</span>
+                                        <span class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">Entrega de documentos</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RAMA 2: JUZGADOS ESPECIALIZADOS -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 node-block" id="rama-especializados">
+                    <div class="flex items-center justify-between cursor-pointer" onclick="toggleNode('especializados')">
+                        <div class="flex items-center gap-3">
+                            <span class="p-2 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-emerald-400 text-base">Juzgados Especializados de Trabajo</h3>
+                                <p class="text-xs text-slate-400">Núcleo central de litigios individuales, pluripersonales y de daños</p>
+                            </div>
+                        </div>
+                        <button class="text-slate-400 hover:text-white p-1" id="btn-especializados">
+                            <i data-lucide="plus-circle" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+
+                    <!-- Hijos de Especializados -->
+                    <div class="hidden mt-4 pl-6 space-y-3 border-l border-emerald-500/30" id="children-especializados">
+                        
+                        <!-- Categoría 1: Ordinario -->
+                        <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded border border-emerald-500/30 uppercase font-semibold">Vía Ordinaria Laboral (Numerus Apertus)</span>
+                            <h4 class="font-bold text-slate-200 mt-1 mb-2">Pretensiones del Proceso Ordinario</h4>
+                            
+                            <div class="space-y-2">
+                                <!-- Subhijo Daños -->
+                                <div class="bg-slate-900 p-2.5 rounded border border-slate-800 flex justify-between items-start gap-4">
+                                    <div>
+                                        <span class="text-[9px] bg-amber-500/10 text-amber-400 px-1.5 py-0.5 rounded">Examen Frecuente</span>
+                                        <h5 class="font-bold text-slate-300 text-xs mt-0.5">Responsabilidad Patrimonial y Extrapatrimonial por Daños</h5>
+                                        <p class="text-[11px] text-slate-400">Accidentes, enfermedades y daños causados por el empleador o terceros (tercerización/intermediación). <strong>Sin distinción de cuantía</strong>.</p>
+                                    </div>
+                                    <button onclick="showDetails('danos')" class="text-emerald-400 hover:underline text-xs shrink-0 flex items-center gap-0.5">
+                                        <i data-lucide="info" class="w-3.5 h-3.5"></i> Regla
+                                    </button>
+                                </div>
+
+                                <!-- Subhijo Discriminación -->
+                                <div class="bg-slate-900 p-2.5 rounded border border-slate-800 flex justify-between items-start gap-4">
+                                    <div>
+                                        <h5 class="font-bold text-slate-300 text-xs">Actos Discriminatorios en el Trabajo</h5>
+                                        <p class="text-[11px] text-slate-400">Discriminación en el acceso, ejecución y extinción de la relación. Acciones directas e indirectas de trato desigual.</p>
+                                    </div>
+                                    <button onclick="showDetails('discriminacion')" class="text-emerald-400 hover:underline text-xs shrink-0 flex items-center gap-0.5">
+                                        <i data-lucide="info" class="w-3.5 h-3.5"></i> Test TC
+                                    </button>
+                                </div>
+
+                                <!-- Subhijo Hostilidad -->
+                                <div class="bg-slate-900 p-2.5 rounded border border-slate-800 flex justify-between items-start gap-4">
+                                    <div>
+                                        <h5 class="font-bold text-slate-300 text-xs">Cese de Hostilidad y Acoso Moral / Hostigamiento Sexual</h5>
+                                        <p class="text-[11px] text-slate-400">Requiere emplazamiento de descargo de mínimo 6 días naturales. Plazo de caducidad de 30 días.</p>
+                                    </div>
+                                    <button onclick="showDetails('hostilidad')" class="text-emerald-400 hover:underline text-xs shrink-0 flex items-center gap-0.5">
+                                        <i data-lucide="info" class="w-3.5 h-3.5"></i> Plazos
+                                    </button>
+                                </div>
+
+                                <!-- Subhijo Otros Ordinarios -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                                    <div class="bg-slate-900 p-2 rounded text-[11px]">
+                                        <p class="font-semibold text-slate-300">Impugnación del RIT</p>
+                                        <p class="text-slate-400">Plazo de caducidad ultra corto de 5 días hábiles desde el acuse.</p>
+                                    </div>
+                                    <div class="bg-slate-900 p-2 rounded text-[11px]">
+                                        <p class="font-semibold text-slate-300">Conflictos de Sindicatos</p>
+                                        <p class="text-slate-400">Conflictos intra o intersindicales y disolución judicial del sindicato.</p>
+                                    </div>
+                                    <div class="bg-slate-900 p-2 rounded text-[11px]">
+                                        <p class="font-semibold text-slate-300">Prestaciones de Terceros</p>
+                                        <p class="text-slate-400">Cumplimiento de obligaciones exigibles a fondos, cajas, institutos.</p>
+                                    </div>
+                                    <div class="bg-slate-900 p-2 rounded text-[11px]">
+                                        <p class="font-semibold text-slate-300">Nulidad de Cosa Juzgada Fraudulenta</p>
+                                        <p class="text-slate-400">Remedio residual ante colusión o fraude en proceso culminado.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Categoría 2: Abreviado -->
+                        <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded border border-emerald-500/30 uppercase font-semibold">Vía Abreviada Laboral (Fórmula Cerrada)</span>
+                            <h4 class="font-bold text-slate-200 mt-1 mb-2">Pretensiones del Proceso Abreviado</h4>
+                            <div class="space-y-2 text-xs">
+                                <div class="bg-slate-900 p-2.5 rounded">
+                                    <p class="font-semibold text-slate-200">1. Reposición como pretensión principal única</p>
+                                    <p class="text-slate-400 text-[11px] mt-0.5">Si se acumula con cobro de beneficios sociales o indemnización por daños, el proceso pierde la vía abreviada y se tramita en la vía ordinaria laboral.</p>
+                                </div>
+                                <div class="bg-slate-900 p-2.5 rounded">
+                                    <p class="font-semibold text-slate-200">2. Vulneración de la Libertad Sindical</p>
+                                    <p class="text-slate-400 text-[11px] mt-0.5">Defensa de fueros colectivos, tutela de dirigentes y prácticas antisindicales.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Categoría 3: Contencioso Administrativo -->
+                        <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                            <span class="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded border border-purple-500/30 uppercase font-semibold">Derecho Público / Control Estatal</span>
+                            <h4 class="font-bold text-slate-200 mt-1 mb-1">Proceso Contencioso Administrativo</h4>
+                            <p class="text-xs text-slate-400 mb-2">Conoce de las actuaciones estatales que afectan el empleo y la seguridad social de régimen público.</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
+                                <div class="bg-slate-900 p-2 rounded">
+                                    <p class="font-semibold text-slate-300">Personal de la Administración Pública</p>
+                                    <p class="text-slate-400">Regímenes del sector público (D.L. 276 y similares). Se excluye expresamente al régimen privado (D.L. 728) que va a la vía ordinaria laboral.</p>
+                                </div>
+                                <div class="bg-slate-900 p-2 rounded">
+                                    <p class="font-semibold text-slate-300">Impugnación de Actos Administrativos</p>
+                                    <p class="text-slate-400">Demandas contra resoluciones de Sunafil, la Autoridad Administrativa de Trabajo (AAT) y EsSalud.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- RAMA 3: SALAS LABORALES SUPERIORES -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 node-block" id="rama-salas">
+                    <div class="flex items-center justify-between cursor-pointer" onclick="toggleNode('salas')">
+                        <div class="flex items-center gap-3">
+                            <span class="p-2 rounded-lg bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                                <i data-lucide="award" class="w-5 h-5"></i>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-purple-400 text-base">Salas Laborales Superiores</h3>
+                                <p class="text-xs text-slate-400">Órgano de segunda instancia y competencia directa constitucional/colectiva</p>
+                            </div>
+                        </div>
+                        <button class="text-slate-400 hover:text-white p-1" id="btn-salas">
+                            <i data-lucide="plus-circle" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+
+                    <!-- Hijos de Salas -->
+                    <div class="hidden mt-4 pl-6 space-y-3 border-l border-purple-500/30" id="children-salas">
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                            <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded border border-amber-500/30 uppercase font-semibold">Exclusivo en Primera Instancia</span>
+                            <h4 class="font-bold text-slate-200 mt-1">Proceso de Acción Popular</h4>
+                            <p class="text-xs text-slate-400 mt-1">Control de constitucionalidad y legalidad sobre reglamentos, resoluciones y decretos de rango inferior a la ley de carácter general del sector trabajo.</p>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                            <span class="text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded uppercase font-semibold">Arbitraje Laboral</span>
+                            <h4 class="font-bold text-slate-200 mt-1">Anulación de Laudos Arbitrales</h4>
+                            <p class="text-xs text-slate-400 mt-1">Impugnación y control de validez del laudo que resuelve un conflicto jurídico laboral o derivado de negociaciones colectivas.</p>
+                            <button onclick="showDetails('arbitraje')" class="text-purple-400 hover:underline text-xs mt-2 block flex items-center gap-0.5">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i> causales de anulación
+                            </button>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                            <span class="text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded uppercase font-semibold">Fronteras Competenciales</span>
+                            <h4 class="font-bold text-slate-200 mt-1">Contiendas de Competencia</h4>
+                            <p class="text-xs text-slate-400 mt-1">Conflictos promovidos entre juzgados de trabajo y otros juzgados de diferente especialidad del mismo distrito judicial.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RAMA 4: CORTE SUPREMA -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 node-block" id="rama-suprema">
+                    <div class="flex items-center justify-between cursor-pointer" onclick="toggleNode('suprema')">
+                        <div class="flex items-center gap-3">
+                            <span class="p-2 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                                <i data-lucide="gavel" class="w-5 h-5"></i>
+                            </span>
+                            <div>
+                                <h3 class="font-bold text-amber-400 text-base">Corte Suprema - Sala Constitucional y Social</h3>
+                                <p class="text-xs text-slate-400">Instancia unificadora del derecho laboral a nivel nacional</p>
+                            </div>
+                        </div>
+                        <button class="text-slate-400 hover:text-white p-1" id="btn-suprema">
+                            <i data-lucide="plus-circle" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+
+                    <!-- Hijos de Suprema -->
+                    <div class="hidden mt-4 pl-6 space-y-3 border-l border-amber-500/30" id="children-suprema">
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                            <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded border border-amber-500/30 uppercase font-semibold">Recurso Extraordinario</span>
+                            <h4 class="font-bold text-slate-200 mt-1">Recurso de Casación</h4>
+                            <p class="text-xs text-slate-400 mt-1">Control de infracciones normativas que inciden directamente en la decisión de las salas laborales de segunda instancia.</p>
+                            <button onclick="showDetails('casacion')" class="text-amber-400 hover:underline text-xs mt-2 block flex items-center gap-0.5">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i> Ficha de características
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Detalles Avanzados (Estudio de Casos de Alta Dificultad) -->
+    <div id="detailsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div class="px-6 py-4 bg-slate-800 border-b border-slate-700 flex justify-between items-center">
+                <h3 id="modalTitle" class="font-bold text-slate-100 text-lg flex items-center gap-2"></h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-200 transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[70vh] custom-scrollbar space-y-4" id="modalContent">
+                <!-- Se inyecta dinámicamente -->
+            </div>
+            <div class="px-6 py-4 bg-slate-800/50 border-t border-slate-800 text-right">
+                <button onclick="closeModal()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                    Entendido, Seguir Estudiando
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inicialización de iconos y funciones interactivas -->
+    <script>
+        lucide.createIcons();
+
+        // Estado del árbol
+        const nodesState = {
+            'paz-letrados': false,
+            'especializados': false,
+            'salas': false,
+            'suprema': false
+        };
+
+        // Datos para los modales informativos (Glosario / Casos difíciles)
+        const dbDetails = {
+            spp: {
+                title: "Cobranza SPP sin límite de cuantía",
+                content: `
+                    <div class="space-y-3">
+                        <div class="p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg text-xs text-blue-300">
+                            <strong>Regla de Excepción:</strong> La Nueva Ley Procesal del Trabajo le otorga competencia exclusiva a los Juzgados de Paz Letrados Laborales con prescindencia de la cuantía para las liquidaciones de cobranza de aportes previsionales del Sistema Privado de Pensiones.
+                        </div>
+                        <p class="text-sm text-slate-300">Esto significa que si la liquidación ejecutiva de la AFP contra la empresa supera las 50 URP (e incluso montos millonarios), la competencia no se traslada al Juzgado Especializado, protegiendo la celeridad del cobro previsional.</p>
+                        <span class="text-xs text-slate-500 block font-semibold">Referencia: Art. 1º, inciso g y concordancias con la Ley del SPP.</span>
+                    </div>
+                `
+            },
+            danos: {
+                title: "Responsabilidad Patrimonial y Extrapatrimonial",
+                content: `
+                    <div class="space-y-3">
+                        <div class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-xs text-emerald-300">
+                            <strong>Alineación Plenaria:</strong> Los Plenos Jurisdiccionales Laborales de 2000 (Tarapoto) y 2008 (Lima) unificaron el criterio: el Juez Laboral es el único competente para conocer demandas de indemnización por daños derivadas del contrato de trabajo.
+                        </div>
+                        <p class="text-sm text-slate-300"><strong>¿Qué ocurre si se presenta al Juez Civil?</strong> El Juez Civil debe declarar inmediatamente la improcedencia de la demanda por falta de competencia por razón de la materia.</p>
+                        <p class="text-sm text-slate-300"><strong>Terceros de Servicio:</strong> Incluye expresamente los supuestos de tercerización e intermediación laboral, basándose en la responsabilidad solidaria de la empresa principal que debe velar por la gestión de riesgos laborales.</p>
+                        <span class="text-xs text-slate-500 block font-semibold">Principio rector: Principio de Responsabilidad y Ley de Seguridad y Salud en el Trabajo.</span>
+                    </div>
+                `
+            },
+            discriminacion: {
+                title: "Test de Discriminación Laboral del TC",
+                content: `
+                    <div class="space-y-3">
+                        <p class="text-sm text-slate-300">Para exámenes difíciles, recuerda las dos formas de acreditación constitucional (STC 0008-2005-AI/TC):</p>
+                        <div class="space-y-2">
+                            <div class="bg-slate-950 p-2.5 rounded border border-slate-800">
+                                <span class="text-xs font-bold text-red-400">Por Acción Directa</span>
+                                <p class="text-xs text-slate-400 mt-1">El empleador impone un criterio de distinción inconstitucional explícito (ej. negar acceso al empleo por filiación política, género o actividad sindical).</p>
+                            </div>
+                            <div class="bg-slate-950 p-2.5 rounded border border-slate-800">
+                                <span class="text-xs font-bold text-amber-400">Por Acción Indirecta</span>
+                                <p class="text-xs text-slate-400 mt-1">Medidas aparentemente neutras pero con un efecto perjudicial injustificado (ej. exigir requisitos intelectuales o físicos inconexos al puesto de trabajo).</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-300"><strong>Discriminación Inversa:</strong> El TC permite el trato desigual siempre que busque compensar asimetrías de origen social, promoviendo la igualdad material real.</p>
+                    </div>
+                `
+            },
+            hostilidad: {
+                title: "Líneas de Caducidad y Hostilidad Laboral",
+                content: `
+                    <div class="space-y-3">
+                        <div class="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-xs text-red-300 font-semibold">
+                            ¡Ojo con los plazos! El plazo para interponer la demanda de cese de hostilidad o indemnización por despido indirecto es de 30 días naturales.
+                        </div>
+                        <p class="text-sm text-slate-300"><strong>Reglas cruciales para el cómputo de los 30 días:</strong></p>
+                        <ul class="list-disc pl-5 text-xs text-slate-400 space-y-1">
+                            <li><strong>Inicio del plazo (Dies a quo):</strong> No se cuenta desde que inicia la ofensa, sino desde que vence el plazo de descargo de 6 días dado al empleador sin que enmiende su actitud.</li>
+                            <li><strong>Exclusión del cómputo (Criterio TC):</strong> Se descuentan estrictamente sábados, domingos, feriados y días de paralización o huelgas del Poder Judicial donde no hubo atención al público.</li>
+                        </ul>
+                    </div>
+                `
+            },
+            arbitraje: {
+                title: "Causales de Anulación de Laudo Arbitral",
+                content: `
+                    <div class="space-y-3">
+                        <p class="text-sm text-slate-300">Regulado en la Ley de Arbitraje aplicable a las impugnaciones de laudos laborales ante las Salas Superiores:</p>
+                        <ul class="list-decimal pl-5 text-xs text-slate-400 space-y-1.5">
+                            <li>Convenio arbitral inexistente, nulo, anulable o ineficaz.</li>
+                            <li>Falta de notificación del nombramiento de un árbitro o de las actuaciones arbitrales.</li>
+                            <li>La composición del tribunal arbitral o el procedimiento no se ajustaron al convenio o reglamento aplicable.</li>
+                            <li>Resolución sobre materias no sometidas a decisión.</li>
+                            <li>Inobservancia del orden público internacional en materia de laudos extranjeros.</li>
+                        </ul>
+                    </div>
+                `
+            },
+            casacion: {
+                title: "Ficha del Recurso Extraordinario de Casación",
+                content: `
+                    <div class="space-y-3">
+                        <p class="text-sm text-slate-300">La Sala de Derecho Constitucional y Social Transitoria de la Corte Suprema resuelve este recurso caracterizado por:</p>
+                        <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-400">
+                            <div class="bg-slate-950 p-2 rounded">
+                                <strong class="text-slate-200">Carácter Público:</strong> Prevalece el interés social por la correcta aplicación del derecho objetivo sobre el interés privado.
+                            </div>
+                            <div class="bg-slate-950 p-2 rounded">
+                                <strong class="text-slate-200">Extraordinario:</strong> Solo procede ante causales expresamente tipificadas en la ley procesal.
+                            </div>
+                            <div class="bg-slate-950 p-2 rounded">
+                                <strong class="text-slate-200">Efecto Suspensivo:</strong> Al ser admitido suspende, bajo reglas de fianza y garantías, la ejecución de la sentencia recurrida.
+                            </div>
+                            <div class="bg-slate-950 p-2 rounded">
+                                <strong class="text-slate-200">Formal:</strong> Cuenta con requisitos muy estrictos de admisibilidad y procedencia que impiden un reexamen fácil de la prueba.
+                            </div>
+                        </div>
+                    </div>
+                `
+            }
+        };
+
+        // Función para colapsar o expandir nodos
+        function toggleNode(nodeId) {
+            const children = document.getElementById(`children-${nodeId}`);
+            const btn = document.getElementById(`btn-${nodeId}`);
+            
+            if (nodesState[nodeId]) {
+                children.classList.add('hidden');
+                btn.innerHTML = `<i data-lucide="plus-circle" class="w-6 h-6"></i>`;
+                nodesState[nodeId] = false;
+            } else {
+                children.classList.remove('hidden');
+                btn.innerHTML = `<i data-lucide="minus-circle" class="w-6 h-6"></i>`;
+                nodesState[nodeId] = true;
+            }
+            lucide.createIcons();
+        }
+
+        function expandAll() {
+            for (let key in nodesState) {
+                const children = document.getElementById(`children-${key}`);
+                const btn = document.getElementById(`btn-${key}`);
+                children.classList.remove('hidden');
+                btn.innerHTML = `<i data-lucide="minus-circle" class="w-6 h-6"></i>`;
+                nodesState[key] = true;
+            }
+            lucide.createIcons();
+        }
+
+        function collapseAll() {
+            for (let key in nodesState) {
+                const children = document.getElementById(`children-${key}`);
+                const btn = document.getElementById(`btn-${key}`);
+                children.classList.add('hidden');
+                btn.innerHTML = `<i data-lucide="plus-circle" class="w-6 h-6"></i>`;
+                nodesState[key] = false;
+            }
+            lucide.createIcons();
+        }
+
+        // Buscador reactivo para el mapa mental
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const query = e.target.value.toLowerCase();
+            const blocks = document.querySelectorAll('.node-block');
+            
+            if (query === "") {
+                blocks.forEach(b => b.style.opacity = "1");
+                return;
+            }
+
+            blocks.forEach(block => {
+                const text = block.textContent.toLowerCase();
+                if (text.includes(query)) {
+                    block.style.opacity = "1";
+                    // Asegurar que el hijo se expanda para mostrar la coincidencia
+                    const id = block.id.replace('rama-', '');
+                    const children = document.getElementById(`children-${id}`);
+                    const btn = document.getElementById(`btn-${id}`);
+                    if (children && children.classList.contains('hidden')) {
+                        children.classList.remove('hidden');
+                        btn.innerHTML = `<i data-lucide="minus-circle" class="w-6 h-6"></i>`;
+                        nodesState[id] = true;
+                    }
+                } else {
+                    block.style.opacity = "0.35";
+                }
+            });
+            lucide.createIcons();
+        });
+
+        // Control del Modal informativo
+        function showDetails(key) {
+            const data = dbDetails[key];
+            if (!data) return;
+
+            document.getElementById('modalTitle').innerHTML = data.title;
+            document.getElementById('modalContent').innerHTML = data.content;
+            
+            const modal = document.getElementById('detailsModal');
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('detailsModal').classList.add('hidden');
+        }
+
+        // Cerrar modal al hacer clic fuera del contenedor
+        document.getElementById('detailsModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
